@@ -41,12 +41,12 @@ public class WorksController {
     }
 
     @PostMapping("/admin/works")
-    @PreAuthorize("hasRole('ADMIN')")
+   
     public ResponseEntity<String> addWorks(@RequestBody Works work) {
         return worksService.addWorks(work);
     }
 
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    
     @DeleteMapping("/admin/works/{id}")
     public ResponseEntity<String> deleteWorkById(@PathVariable int id) {
         return worksService.deleteWorkById(id);
@@ -68,14 +68,12 @@ public class WorksController {
     }
 
     @GetMapping("/admin/allContacts")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<List<Contact>> getAllContacts()
     {
         return contactService.getAllContacts();
 
     }
     @GetMapping("/admin/contact/{id}")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<Contact> getContactsById(@PathVariable Long id)
     {
         return contactService.getContactById(id);
