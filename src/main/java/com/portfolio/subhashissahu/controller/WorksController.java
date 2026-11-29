@@ -4,7 +4,7 @@ import java.util.List;
 
 
 import org.springframework.http.ResponseEntity;
-
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,15 +41,18 @@ public class WorksController {
     }
 
     @PostMapping("/admin/works")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<String> addWorks(@RequestBody Works work) {
         return worksService.addWorks(work);
     }
 
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @DeleteMapping("/admin/works/{id}")
     public ResponseEntity<String> deleteWorkById(@PathVariable int id) {
         return worksService.deleteWorkById(id);
     }
 
+    
     @GetMapping("/admin/check")
     public ResponseEntity<?> checkAuth() {
         return ResponseEntity.ok().build();
@@ -65,12 +68,14 @@ public class WorksController {
     }
 
     @GetMapping("/admin/allContacts")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<List<Contact>> getAllContacts()
     {
         return contactService.getAllContacts();
 
     }
     @GetMapping("/admin/contact/{id}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<Contact> getContactsById(@PathVariable Long id)
     {
         return contactService.getContactById(id);
