@@ -2,10 +2,13 @@ package com.portfolio.subhashissahu.controller;
 
 import java.util.Map;
 
+import org.apache.tomcat.util.http.parser.Authorization;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.web.header.Header;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -37,7 +40,7 @@ public class AdminAuthController {
 
         // HARD-CODED admin (for now)
         if (adminUsername.equals(req.getUserName()) &&
-            adminPassword.equals(req.getPassword())) {
+                adminPassword.equals(req.getPassword())) {
 
             String token = jwtUtil.generateToken("admin");
             return ResponseEntity.ok(Map.of("token", token));
@@ -48,9 +51,17 @@ public class AdminAuthController {
     }
 
     @GetMapping("/me")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<String> checkAdmin(){
-        return ResponseEntity.ok().body("Check Sucessfully");
+    public ResponseEntity<String> checkAdmin(Authentication authentication) {
 
+        if (authentication != null
+                && authentication.isAuthenticated()
+                && "admin".equals(authentication.getName())) {
+
+            return ResponseEntity.ok("Check Successfully");
+        }
+
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body("Unauthorized");
     }
 }
