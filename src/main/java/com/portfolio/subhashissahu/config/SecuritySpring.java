@@ -6,6 +6,7 @@ import jakarta.servlet.DispatcherType;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -19,78 +20,82 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 public class SecuritySpring {
 
-    private final JwtFilter jwtFilter;
+        private final JwtFilter jwtFilter;
 
-    public SecuritySpring(JwtFilter jwtFilter) {
-        this.jwtFilter = jwtFilter;
-    }
+        public SecuritySpring(JwtFilter jwtFilter) {
+                this.jwtFilter = jwtFilter;
+        }
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)
-            throws Exception {
+        @Bean
+        public SecurityFilterChain securityFilterChain(HttpSecurity http)
+                        throws Exception {
 
-        http
-                .csrf(csrf -> csrf.disable())
+                http
+                                .csrf(csrf -> csrf.disable())
 
-                .cors(cors -> cors.configurationSource(
-                        corsConfigurationSource()))
+                                .cors(cors -> cors.configurationSource(
+                                                corsConfigurationSource()))
 
-                .sessionManagement(session -> session
-                        .sessionCreationPolicy(
-                                SessionCreationPolicy.STATELESS))
+                                .sessionManagement(session -> session
+                                                .sessionCreationPolicy(
+                                                                SessionCreationPolicy.STATELESS))
 
-                .authorizeHttpRequests(auth -> auth
+                                .authorizeHttpRequests(auth -> auth
 
-                        .dispatcherTypeMatchers(
-                                DispatcherType.ERROR)
-                        .permitAll()
+                                                .dispatcherTypeMatchers(
+                                                                DispatcherType.ERROR)
+                                                .permitAll()
 
-                        .requestMatchers("/api/public/**").permitAll()
+                                                .requestMatchers(
+                                                                HttpMethod.OPTIONS, "/**")
+                                                .permitAll()
 
-                        .requestMatchers("/api/health").permitAll()
+                                                .requestMatchers("/api/public/**").permitAll()
 
-                        .requestMatchers(
-                                "/api/admin/login",
-                                "/api/admin/logout")
-                        .permitAll()
+                                                .requestMatchers("/api/health").permitAll()
 
-                        .requestMatchers("/api/admin/**").authenticated()
+                                                .requestMatchers(
+                                                                "/api/admin/login",
+                                                                "/api/admin/logout")
+                                                .permitAll()
 
-                        .anyRequest().denyAll())
+                                                .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
-                .addFilterBefore(
-                        jwtFilter,
-                        UsernamePasswordAuthenticationFilter.class);
+                                                .anyRequest().denyAll())
 
-        return http.build();
-    }
+                                .addFilterBefore(
+                                                jwtFilter,
+                                                UsernamePasswordAuthenticationFilter.class);
 
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+                return http.build();
+        }
 
-        CorsConfiguration conf = new CorsConfiguration();
+        @Bean
+        public CorsConfigurationSource corsConfigurationSource() {
 
-        conf.setAllowedOrigins(List.of(
-                "https://subhashissahu.vercel.app",
-                "http://localhost:5173"));
+                CorsConfiguration conf = new CorsConfiguration();
 
-        conf.setAllowedMethods(List.of(
-                "GET",
-                "POST",
-                "PUT",
-                "PATCH",
-                "DELETE",
-                "OPTIONS"));
+                conf.setAllowedOrigins(List.of(
+                                "https://subhashissahu.vercel.app",
+                                "http://localhost:5173"));
 
-        conf.setAllowedHeaders(List.of(
-                "Authorization",
-                "Content-Type",
-                "Accept"));
+                conf.setAllowedMethods(List.of(
+                                "GET",
+                                "POST",
+                                "PUT",
+                                "PATCH",
+                                "DELETE",
+                                "OPTIONS"));
 
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+                conf.setAllowedHeaders(List.of(
+                                "Authorization",
+                                "Content-Type",
+                                "Accept"));
 
-        source.registerCorsConfiguration("/**", conf);
+                UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 
-        return source;
-    }
+                source.registerCorsConfiguration("/**", conf);
+
+                return source;
+        }
 }

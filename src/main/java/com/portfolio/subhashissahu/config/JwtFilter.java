@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.List;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -23,24 +24,29 @@ public class JwtFilter extends OncePerRequestFilter {
     }
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+
+        String path = request.getServletPath();
+
+        return request.getMethod().equalsIgnoreCase("OPTIONS")
+                || path.equals("/api/admin/login")
+                || path.equals("/api/admin/logout")
+                || path.equals("/api/health")
+                || path.equals("/error")
+                || path.startsWith("/api/public/");
+    }
+
+    @Override
     protected void doFilterInternal(
             HttpServletRequest request,
             HttpServletResponse response,
-            FilterChain filterChain) throws ServletException, IOException {
+            FilterChain filterChain)
+            throws ServletException, IOException {
 
         String authHeader = request.getHeader("Authorization");
-        String path = request.getServletPath();
-
-        if (path.equals("/api/admin/login")
-                || path.equals("/api/admin/logout")
-                || path.equals("/api/health")
-                || path.startsWith("/api/public")) {
-
-            filterChain.doFilter(request, response);
-            return;
-        }
 
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return;
         }
@@ -48,17 +54,35 @@ public class JwtFilter extends OncePerRequestFilter {
         String token = authHeader.substring(7);
 
         try {
+
             String username = jwtUtil.extractUsername(token);
+
+            if (username == null || username.isBlank()) {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                return;
+            }
 
             UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                     username,
                     null,
-                    List.of(() -> "ROLE_ADMIN"));
+                    List.of(
+                            new SimpleGrantedAuthority("ROLE_ADMIN")));
 
             SecurityContextHolder.getContext()
                     .setAuthentication(authentication);
 
+            System.out.println("Authenticated: " + username);
+            System.out.println("Method: " + request.getMethod());
+            System.out.println("Path: " + request.getServletPath());
+            System.out.println("Authorities: "
+                    + authentication.getAuthorities());
+
         } catch (Exception e) {
+
+            SecurityContextHolder.clearContext();
+
+            System.out.println("JWT validation failed: "
+                    + e.getClass().getSimpleName());
 
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return;
